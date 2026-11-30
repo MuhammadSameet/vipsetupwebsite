@@ -1,0 +1,66 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Playfair Display", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-porcelain: #FFFDF9;
+  --color-cream: #FFF7E8;
+  --color-espresso: #1C1513;
+  --color-taupe: #6B5B53;
+  --color-crimson: #C6231D;
+  --color-crimson-deep: #9E1612;
+  --color-gold: #FFB412;
+  --color-gold-warm: #F59E0B;
+  --color-rose-border: #F0DCD6;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: var(--font-sans);
+    background-color: #FFFDF9;
+    color: #1C1513;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.vip-heading-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.vip-heading-bar::before {
+  content: "";
+  display: block;
+  width: 56px;
+  height: 4px;
+  border-radius: 9999px;
+  background-color: #FFB412;
+}
+
+.vip-heading-bar::after {
+  content: "";
+  display: block;
+  width: 24px;
+  height: 4px;
+  border-radius: 9999px;
+  background-color: #C6231D;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}

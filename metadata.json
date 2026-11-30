@@ -1,0 +1,6 @@
+{
+  "name": "VIP Setup — Gourmet 3D Dining & Ordering",
+  "description": "Flagship full-stack 3D restaurant storefront, live Stripe checkout, real-time Socket.IO order tracking, and Admin Studio for VIP Setup Karachi.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

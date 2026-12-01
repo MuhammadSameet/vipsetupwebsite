@@ -8,9 +8,10 @@ export const STUDIO_IMAGES = {
   friedChicken: '/src/assets/images/vip_crispy_chicken_1796079404865.jpg',
   classicPizza: '/src/assets/images/vip_cheese_pepperoni_pizza_1796079407158.jpg',
   officialMenu: '/assets/aistudio/menu_4fd63f5b.png',
-  heroPizza: '/src/assets/images/tv_ad_pizza_hero_1796081718059.jpg',
-  heroBurger: '/src/assets/images/tv_ad_burger_hero_1796081719229.jpg',
-  heroFries: '/src/assets/images/tv_ad_fries_hero_1796081721437.jpg',
+  heroPizza: '/src/assets/images/real_3d_pizza_float_1796082616448.jpg',
+  heroBurger: '/src/assets/images/real_3d_burger_float_1796082617861.jpg',
+  heroFries: '/src/assets/images/real_3d_fries_float_1796082619237.jpg',
+  pizza360RealTop: '/src/assets/images/pizza_360_real_top_1796082998810.jpg',
 } as const;
 
 export const CATEGORIES: ProductCategory[] = [

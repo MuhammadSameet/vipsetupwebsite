@@ -1,7 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
-import { AnimatePresence, motion, useMotionValue, useSpring, useTransform } from 'motion/react';
-import { ArrowDownRight } from 'lucide-react';
-import { STUDIO_IMAGES } from '../data/menuCatalog';
+import {
+  AnimatePresence,
+  motion,
+  useMotionValue,
+  useMotionValueEvent,
+  useScroll,
+  useSpring,
+  useTransform,
+} from 'motion/react';
+import { ArrowDown, ArrowDownRight } from 'lucide-react';
+import lavaStage1Whole from '../assets/images/lava_pizza_stage1_whole_1796144553059.jpg';
+import lavaStage2SliceLift from '../assets/images/lava_pizza_stage2_slice_lift_1796144551690.jpg';
+import lavaStage3LavaFlow from '../assets/images/lava_pizza_stage3_lava_flow_1796144553800.jpg';
 import type { Hero3DConfig } from '../types';
 import type { CulinaryModelKey } from '../three/foodModels';
 
@@ -11,176 +21,101 @@ interface Hero3DStudioProps {
   onOrderSpotlight: (modelKey: CulinaryModelKey) => void;
 }
 
-const SEQUENCE: CulinaryModelKey[] = ['pizza', 'burger', 'fries'];
-const ACT_DURATION_MS = 6000;
-
-interface TVCommercialSlide {
-  key: CulinaryModelKey;
-  label: string;
-  kicker: string;
-  title: string;
-  subtitle: string;
-  price: string;
-  cta: string;
-  image: string;
-  thumb: string;
-  alt: string;
-  objectPosition: string;
-  kenBurns: {
-    initialScale: number;
-    targetScale: number;
-    initialX: number;
-    targetX: number;
-    initialY: number;
-    targetY: number;
-  };
-}
-
-const COMMERCIAL_SLIDES: Record<CulinaryModelKey, TVCommercialSlide> = {
-  pizza: {
-    key: 'pizza',
-    label: 'Pizza',
-    kicker: '01 · Stone-Fired Hot',
-    title: 'VIP Sriracha Pizza',
-    subtitle: 'Stretching molten mozzarella, charred tikka chunks & fiery crimson sriracha.',
-    price: 'From Rs. 599/=',
-    cta: 'Order Pizza',
-    image: STUDIO_IMAGES.heroPizza,
-    thumb: STUDIO_IMAGES.srirachaPizza,
-    alt: 'Stone-fired VIP Sriracha Pizza with hot slice pulled upward and stretching molten cheese',
-    objectPosition: '68% 50%',
-    kenBurns: {
-      initialScale: 1.03,
-      targetScale: 1.11,
-      initialX: 8,
-      targetX: -14,
-      initialY: 6,
-      targetY: -10,
-    },
+const SCROLL_STAGES = [
+  {
+    step: '01',
+    label: 'Whole',
+    caption: 'Stone-fired & bubbling hot.',
+    targetProgress: 0.0,
   },
-  burger: {
-    key: 'burger',
-    label: 'Burger',
-    kicker: '02 · Double Crunch',
-    title: 'Zingro Pro Max',
-    subtitle: 'Sizzling crispy spiced fillet, melted cheddar & sesame brioche stacked mid-air.',
-    price: 'Rs. 749/=',
-    cta: 'Order Burger',
-    image: STUDIO_IMAGES.heroBurger,
-    thumb: STUDIO_IMAGES.burger,
-    alt: 'Crispy Zingro Pro Max chicken burger layers assembling mid-air with melted cheddar and sauce splash',
-    objectPosition: '66% 48%',
-    kenBurns: {
-      initialScale: 1.02,
-      targetScale: 1.1,
-      initialX: -6,
-      targetX: 10,
-      initialY: -8,
-      targetY: 8,
-    },
+  {
+    step: '02',
+    label: 'Slice Pull',
+    caption: 'Loaded slice lifting upward.',
+    targetProgress: 0.52,
   },
-  fries: {
-    key: 'fries',
-    label: 'Loaded Fries',
-    kicker: '03 · Loaded & Molten',
-    title: 'VIP Loaded Fries',
-    subtitle: 'Golden hand-cut fries caught hot under pouring cheddar, chicken chunks & sriracha.',
-    price: 'Rs. 849/=',
-    cta: 'Order Fries',
-    image: STUDIO_IMAGES.heroFries,
-    thumb: STUDIO_IMAGES.loadedFries,
-    alt: 'Crispy golden VIP Loaded Fries cascading into crimson box with pouring melted cheddar and spicy chicken',
-    objectPosition: '66% 46%',
-    kenBurns: {
-      initialScale: 1.03,
-      targetScale: 1.11,
-      initialX: 6,
-      targetX: -10,
-      initialY: -10,
-      targetY: 8,
-    },
+  {
+    step: '03',
+    label: 'Cheese Lava',
+    caption: 'Molten cheese lava flowing.',
+    targetProgress: 0.96,
   },
-};
-
-// Subtle drifting warm ember particles for broadcast oven/fryer atmosphere
-const EMBERS = [
-  { left: '54%', delay: 0.2, duration: 4.8, size: 3 },
-  { left: '63%', delay: 1.4, duration: 5.4, size: 2.5 },
-  { left: '72%', delay: 0.7, duration: 4.2, size: 3.5 },
-  { left: '81%', delay: 2.1, duration: 5.1, size: 2 },
-  { left: '88%', delay: 0.9, duration: 4.6, size: 3 },
-  { left: '68%', delay: 2.8, duration: 5.6, size: 2.5 },
-];
+] as const;
 
 export function Hero3DStudio({
-  heroConfig,
   onExploreMenu,
   onOrderSpotlight,
 }: Hero3DStudioProps) {
-  const [activeDish, setActiveDish] = useState<CulinaryModelKey>(
-    heroConfig.active_model || 'pizza',
-  );
-  const [actProgress, setActProgress] = useState(0);
-  const startTimeRef = useRef<number>(performance.now());
-  const sectionRef = useRef<HTMLElement | null>(null);
+  const trackRef = useRef<HTMLDivElement | null>(null);
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  const [activeStage, setActiveStage] = useState<0 | 1 | 2>(0);
+  const [hasScrolled, setHasScrolled] = useState(false);
 
-  // Smooth cinema crane parallax response to pointer position
-  const pointerX = useMotionValue(0);
-  const pointerY = useMotionValue(0);
-  const smoothX = useSpring(pointerX, { stiffness: 90, damping: 22, mass: 0.8 });
-  const smoothY = useSpring(pointerY, { stiffness: 90, damping: 22, mass: 0.8 });
-  const parallaxX = useTransform(smoothX, [-0.5, 0.5], [16, -16]);
-  const parallaxY = useTransform(smoothY, [-0.5, 0.5], [10, -10]);
-
-  // Preload all 3 broadcast stills on mount so transitions are zero-flash seamless
+  // Preload all 3 real Lava Pizza commercial frames so scroll scrubbing is instant
   useEffect(() => {
-    SEQUENCE.forEach((key) => {
+    [lavaStage1Whole, lavaStage2SliceLift, lavaStage3LavaFlow].forEach((src) => {
       const img = new Image();
-      img.src = COMMERCIAL_SLIDES[key].image;
+      img.src = src;
     });
   }, []);
 
-  // Sync live Admin Studio broadcasts via Socket.IO
-  useEffect(() => {
-    if (SEQUENCE.includes(heroConfig.active_model)) {
-      setActiveDish(heroConfig.active_model);
-      startTimeRef.current = performance.now();
-      setActProgress(0);
+  // Scroll progress across the sticky hero runway (0 = top Whole Pizza, 0.5 = Slice Pull, 1 = Molten Cheese Lava)
+  const { scrollYProgress } = useScroll({
+    target: trackRef,
+    offset: ['start start', 'end end'],
+  });
+
+  const smoothProgress = useSpring(scrollYProgress, {
+    stiffness: 120,
+    damping: 26,
+    mass: 0.35,
+  });
+
+  useMotionValueEvent(smoothProgress, 'change', (latest) => {
+    if (latest > 0.04 && !hasScrolled) setHasScrolled(true);
+    if (latest < 0.34) {
+      if (activeStage !== 0) setActiveStage(0);
+    } else if (latest < 0.68) {
+      if (activeStage !== 1) setActiveStage(1);
+    } else {
+      if (activeStage !== 2) setActiveStage(2);
     }
-  }, [heroConfig.active_model, heroConfig.updated_at]);
+  });
 
-  // Sequential TV-commercial auto-reel with live progress tracking
-  useEffect(() => {
-    startTimeRef.current = performance.now();
-    let frameId = 0;
+  // Interactive 3D perspective cursor tilt
+  const pointerX = useMotionValue(0);
+  const pointerY = useMotionValue(0);
+  const smoothPointerX = useSpring(pointerX, { stiffness: 110, damping: 22, mass: 0.6 });
+  const smoothPointerY = useSpring(pointerY, { stiffness: 110, damping: 22, mass: 0.6 });
 
-    const step = (now: number) => {
-      const elapsed = now - startTimeRef.current;
-      const pct = Math.min(1, elapsed / ACT_DURATION_MS);
-      setActProgress(pct);
+  const cursorRotateY = useTransform(smoothPointerX, [-0.5, 0.5], [-8, 8]);
+  const cursorRotateX = useTransform(smoothPointerY, [-0.5, 0.5], [6, -6]);
+  const cursorShiftX = useTransform(smoothPointerX, [-0.5, 0.5], [14, -14]);
+  const cursorShiftY = useTransform(smoothPointerY, [-0.5, 0.5], [10, -10]);
 
-      if (elapsed >= ACT_DURATION_MS) {
-        startTimeRef.current = now;
-        setActiveDish((prev) => {
-          const idx = SEQUENCE.indexOf(prev);
-          return SEQUENCE[(idx + 1) % SEQUENCE.length];
-        });
-      }
-      frameId = requestAnimationFrame(step);
-    };
+  // Scroll-driven 3D camera motion & smooth 3-frame real-photo cross-scrubbing
+  const stageScale = useTransform(smoothProgress, [0, 0.5, 1], [0.98, 1.03, 1.07]);
+  const stageLiftY = useTransform(smoothProgress, [0, 0.5, 1], [8, -4, -14]);
+  const scrollTiltX = useTransform(smoothProgress, [0, 0.5, 1], [5, 1.5, -2.5]);
 
-    frameId = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(frameId);
-  }, [activeDish]);
+  // Frame 1: Whole bubbling Loaded Lava Pizza
+  const frame1Opacity = useTransform(smoothProgress, [0, 0.28, 0.46], [1, 1, 0]);
+  const frame1Scale = useTransform(smoothProgress, [0, 0.46], [1, 1.04]);
 
-  function selectAct(key: CulinaryModelKey) {
-    setActiveDish(key);
-    startTimeRef.current = performance.now();
-    setActProgress(0);
-  }
+  // Frame 2: Loaded slice pulling sharply upward with molten cheese stretching & oozing
+  const frame2Opacity = useTransform(smoothProgress, [0.22, 0.42, 0.62, 0.78], [0, 1, 1, 0]);
+  const frame2Y = useTransform(smoothProgress, [0.22, 0.5, 0.78], [18, 0, -10]);
 
-  function handlePointerMove(e: React.PointerEvent<HTMLElement>) {
-    const el = sectionRef.current;
+  // Frame 3: Climax — high lifted slice & overflowing molten golden cheese lava flowing
+  const frame3Opacity = useTransform(smoothProgress, [0.56, 0.76, 1], [0, 1, 1]);
+  const frame3Y = useTransform(smoothProgress, [0.56, 0.85, 1], [18, 0, -8]);
+
+  // Subtle warm molten golden aura intensifying as the cheese lava pours
+  const lavaGlowOpacity = useTransform(smoothProgress, [0, 0.5, 1], [0.18, 0.36, 0.52]);
+  const progressBarWidth = useTransform(smoothProgress, [0, 1], ['0%', '100%']);
+
+  function handlePointerMove(e: React.PointerEvent<HTMLDivElement>) {
+    const el = stageRef.current;
     if (!el) return;
     const rect = el.getBoundingClientRect();
     pointerX.set((e.clientX - rect.left) / rect.width - 0.5);
@@ -192,87 +127,225 @@ export function Hero3DStudio({
     pointerY.set(0);
   }
 
-  const slide = COMMERCIAL_SLIDES[activeDish];
+  function jumpToStage(targetProgress: number) {
+    const track = trackRef.current;
+    if (!track) return;
+    const trackTop = track.getBoundingClientRect().top + window.scrollY;
+    const scrollableDistance = Math.max(0, track.offsetHeight - window.innerHeight);
+    window.scrollTo({
+      top: trackTop + scrollableDistance * targetProgress,
+      behavior: 'smooth',
+    });
+  }
+
+  const currentStage = SCROLL_STAGES[activeStage];
 
   return (
-    <section
-      id="hero"
-      ref={sectionRef}
-      onPointerMove={handlePointerMove}
-      onPointerLeave={handlePointerLeave}
-      className="relative w-full min-h-[84vh] lg:h-[90vh] bg-[#140B07] text-[#FFFDF9] overflow-hidden"
-    >
-      {/* Full-Bleed 16:9 Broadcast TV-Commercial Food Canvas */}
-      <motion.div
-        style={{ x: parallaxX, y: parallaxY }}
-        className="absolute -inset-4 z-0"
+    <section id="hero" ref={trackRef} className="relative w-full h-[195vh] bg-[#F5E7CE] text-[#1C1513]">
+      {/* Sticky Full-Viewport 3D Real-Photo Lava Pizza Stage */}
+      <div
+        ref={stageRef}
+        onPointerMove={handlePointerMove}
+        onPointerLeave={handlePointerLeave}
+        className="sticky top-16 h-[calc(100vh-4rem)] min-h-[580px] w-full overflow-hidden flex items-center"
       >
-        <AnimatePresence mode="sync">
-          <motion.div
-            key={slide.key}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.85, ease: [0.22, 1, 0.36, 1] }}
-            className="absolute inset-0"
-          >
-            <motion.img
-              src={slide.image}
-              alt={slide.alt}
-              draggable={false}
-              style={{ objectPosition: slide.objectPosition }}
-              initial={{
-                scale: slide.kenBurns.initialScale,
-                x: slide.kenBurns.initialX,
-                y: slide.kenBurns.initialY,
-              }}
-              animate={{
-                scale: slide.kenBurns.targetScale,
-                x: slide.kenBurns.targetX,
-                y: slide.kenBurns.targetY,
-              }}
-              transition={{ duration: ACT_DURATION_MS / 1000 + 0.6, ease: 'easeOut' }}
-              className="w-full h-full object-cover select-none pointer-events-none"
-            />
-          </motion.div>
-        </AnimatePresence>
-      </motion.div>
+        {/* Warm Porcelain Left Editorial Surface Seamlessly Blending into Studio Cream */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-0 bg-gradient-to-r from-[#FFF8EE] via-[#FAF0DE]/85 to-[#F5E7CE]"
+        />
 
-      {/* Directional Cinema Scrim for Crisp Text Legibility on Left While Keeping Food Brilliant on Right */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-[1] bg-gradient-to-r from-[#140B07]/95 via-[#140B07]/62 to-transparent lg:w-[62%]"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-44 z-[1] bg-gradient-to-t from-[#140B07]/90 via-[#140B07]/35 to-transparent"
-      />
+        {/* Dynamic Molten Cheese Aura Glow Building Behind the Real Pizza on Scroll */}
+        <motion.div
+          aria-hidden="true"
+          style={{ opacity: lavaGlowOpacity }}
+          className="pointer-events-none absolute right-[8%] top-[14%] w-[460px] sm:w-[620px] h-[460px] sm:h-[620px] rounded-full bg-[radial-gradient(circle,rgba(255,180,18,0.48)_0%,rgba(198,35,29,0.14)_45%,rgba(245,231,206,0)_72%)] blur-2xl z-0"
+        />
 
-      {/* Subtle Rising Oven-Glow Sparks (Live Commercial Sizzle Atmosphere) */}
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-[2] overflow-hidden">
-        {EMBERS.map((ember, idx) => (
+        {/* Main Clean 2-Column Editorial + 3D Scroll-Driven Real Lava Pizza Layout */}
+        <div className="relative z-10 max-w-7xl mx-auto w-full px-6 lg:px-10 py-10 grid lg:grid-cols-12 gap-6 lg:gap-8 items-center">
+          {/* Left Column: Minimal, Website-Matched Luxury Copy */}
+          <div className="lg:col-span-5 order-2 lg:order-1 flex flex-col justify-center">
+            <p className="text-xs font-bold tracking-[0.2em] uppercase text-[#C6231D]">
+              VIP Setup · Signature
+            </p>
+
+            <h1 className="mt-3 font-display text-5xl sm:text-6xl lg:text-[4.5rem] font-bold leading-[0.98] tracking-[-0.025em] text-[#1C1513]">
+              Loaded
+              <span className="block text-[#C6231D]">Lava Pizza</span>
+            </h1>
+            <div className="vip-heading-bar" aria-hidden="true" />
+
+            <div className="mt-4 h-7 overflow-hidden">
+              <AnimatePresence mode="wait">
+                <motion.p
+                  key={currentStage.step}
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -10 }}
+                  transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+                  className="text-base sm:text-lg font-medium text-[#564840]"
+                >
+                  {currentStage.caption}
+                </motion.p>
+              </AnimatePresence>
+            </div>
+
+            <p className="mt-4 font-mono tabular-nums text-2xl sm:text-3xl font-bold text-[#C6231D]">
+              From Rs. 599/=
+            </p>
+
+            <div className="mt-7 flex flex-wrap items-center gap-3.5">
+              <button
+                type="button"
+                onClick={() => onOrderSpotlight('pizza')}
+                className="px-7 py-3.5 bg-[#C6231D] hover:bg-[#A61B16] text-white text-sm font-bold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-[0_12px_26px_rgba(198,35,29,0.26)]"
+              >
+                Order Pizza
+              </button>
+              <button
+                type="button"
+                onClick={onExploreMenu}
+                className="inline-flex items-center gap-1.5 px-6 py-3.5 bg-white hover:bg-[#FFF3D1] border border-[#E5C6B3] text-[#1C1513] text-sm font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <span>View Menu</span>
+                <ArrowDownRight className="w-4 h-4 text-[#C6231D]" />
+              </button>
+            </div>
+
+            {/* Minimal Interactive 3-Step Scroll Scrub Rail */}
+            <div className="mt-9 max-w-xs">
+              <div className="flex items-center justify-between gap-4">
+                {SCROLL_STAGES.map((stage, idx) => {
+                  const isActive = activeStage === idx;
+                  return (
+                    <button
+                      key={stage.step}
+                      type="button"
+                      onClick={() => jumpToStage(stage.targetProgress)}
+                      className={`text-xs font-bold tracking-wide transition-colors cursor-pointer whitespace-nowrap ${
+                        isActive ? 'text-[#C6231D]' : 'text-[#847267] hover:text-[#1C1513]'
+                      }`}
+                    >
+                      {stage.step} {stage.label}
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="mt-2 h-1 w-full rounded-full bg-[#DFCCB4] overflow-hidden">
+                <motion.div
+                  style={{ width: progressBarWidth }}
+                  className="h-full bg-[#C6231D] rounded-full"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Right Column: Scroll-Scrubbed 3D Real Loaded Lava Pizza Showcase */}
+          <div className="lg:col-span-7 order-1 lg:order-2 relative flex items-center justify-center [perspective:1400px]">
+            <motion.div
+              style={{
+                scale: stageScale,
+                y: stageLiftY,
+                rotateX: scrollTiltX,
+                transformStyle: 'preserve-3d',
+              }}
+              className="relative w-full max-w-[680px] aspect-[4/3]"
+            >
+              <motion.div
+                style={{
+                  rotateX: cursorRotateX,
+                  rotateY: cursorRotateY,
+                  x: cursorShiftX,
+                  y: cursorShiftY,
+                  transformStyle: 'preserve-3d',
+                }}
+                className="relative w-full h-full"
+              >
+                {/* Stage 1: Whole Bubbling Loaded Lava Pizza */}
+                <motion.div
+                  style={{
+                    opacity: frame1Opacity,
+                    scale: frame1Scale,
+                    WebkitMaskImage:
+                      'radial-gradient(ellipse 76% 78% at 50% 52%, black 60%, transparent 94%)',
+                    maskImage:
+                      'radial-gradient(ellipse 76% 78% at 50% 52%, black 60%, transparent 94%)',
+                  }}
+                  className="absolute inset-0"
+                >
+                  <img
+                    src={lavaStage1Whole}
+                    alt="Real stone-fired VIP Loaded Lava Pizza bubbling hot"
+                    draggable={false}
+                    className="w-full h-full object-cover select-none pointer-events-none"
+                  />
+                </motion.div>
+
+                {/* Stage 2: Loaded Slice Lifting Upward with Molten Cheese Stretching & Oozing */}
+                <motion.div
+                  style={{
+                    opacity: frame2Opacity,
+                    y: frame2Y,
+                    WebkitMaskImage:
+                      'radial-gradient(ellipse 78% 82% at 50% 50%, black 62%, transparent 95%)',
+                    maskImage:
+                      'radial-gradient(ellipse 78% 82% at 50% 50%, black 62%, transparent 95%)',
+                  }}
+                  className="absolute inset-0"
+                >
+                  <img
+                    src={lavaStage2SliceLift}
+                    alt="Real Loaded Lava Pizza slice lifting upward with stretching molten cheese"
+                    draggable={false}
+                    className="w-full h-full object-cover select-none pointer-events-none"
+                  />
+                </motion.div>
+
+                {/* Stage 3: Climax — High Lifted Slice with Abundant Molten Cheese Lava Flowing */}
+                <motion.div
+                  style={{
+                    opacity: frame3Opacity,
+                    y: frame3Y,
+                    WebkitMaskImage:
+                      'radial-gradient(ellipse 78% 82% at 50% 50%, black 62%, transparent 95%)',
+                    maskImage:
+                      'radial-gradient(ellipse 78% 82% at 50% 50%, black 62%, transparent 95%)',
+                  }}
+                  className="absolute inset-0"
+                >
+                  <img
+                    src={lavaStage3LavaFlow}
+                    alt="Real Loaded Lava Pizza with thick molten cheese lava cascading down"
+                    draggable={false}
+                    className="w-full h-full object-cover select-none pointer-events-none"
+                  />
+                </motion.div>
+              </motion.div>
+            </motion.div>
+          </div>
+        </div>
+
+        {/* Clean Scroll Cue (Fades Out Once User Starts Pulling the Slice) */}
+        <motion.button
+          type="button"
+          onClick={() => jumpToStage(0.55)}
+          animate={{ opacity: hasScrolled ? 0 : 1, y: hasScrolled ? 10 : 0 }}
+          transition={{ duration: 0.35 }}
+          className="hidden sm:inline-flex items-center gap-2 absolute bottom-10 right-10 z-20 text-xs font-bold tracking-[0.14em] uppercase text-[#7A675C] hover:text-[#C6231D] transition-colors cursor-pointer"
+        >
+          <span>Scroll to pull slice</span>
           <motion.span
-            key={idx}
-            style={{ left: ember.left, width: ember.size, height: ember.size }}
-            className="absolute bottom-14 rounded-full bg-[#FFB412] shadow-[0_0_8px_#FFB412]"
-            initial={{ opacity: 0, y: 0, x: 0 }}
-            animate={{
-              opacity: [0, 0.85, 0.45, 0],
-              y: [0, -140, -290],
-              x: [0, idx % 2 === 0 ? 18 : -16, idx % 2 === 0 ? -8 : 12],
-            }}
-            transition={{
-              duration: ember.duration,
-              delay: ember.delay,
-              repeat: Infinity,
-              ease: 'easeOut',
-            }}
-          />
-        ))}
+            animate={{ y: [0, 4, 0] }}
+            transition={{ duration: 1.5, repeat: Infinity, ease: 'easeInOut' }}
+          >
+            <ArrowDown className="w-3.5 h-3.5 text-[#C6231D]" />
+          </motion.span>
+        </motion.button>
       </div>
 
-      {/* Signature VIP Crimson Torn Wave Edge Connecting Smoothly to the White Menu Below */}
-      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 z-[4]">
+      {/* Signature VIP Crimson Torn Wave Edge Flowing Straight into the Official Menu */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 z-30">
         <svg
           viewBox="0 0 1440 42"
           fill="none"
@@ -284,106 +357,6 @@ export function Hero3DStudio({
             fill="#C6231D"
           />
         </svg>
-      </div>
-
-      {/* Minimal, Dish-Matched TV Commercial Copy & Reel Switcher */}
-      <div className="relative z-10 max-w-7xl mx-auto px-6 lg:px-10 h-full min-h-[84vh] lg:min-h-0 py-14 lg:py-20 flex flex-col justify-between pointer-events-none">
-        <div className="my-auto max-w-md pointer-events-auto">
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={slide.key}
-              initial={{ opacity: 0, y: 18 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -12 }}
-              transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
-            >
-              <p className="text-xs font-bold tracking-[0.18em] uppercase text-[#FFB412]">
-                {slide.kicker}
-              </p>
-
-              <h1 className="mt-3 font-display text-4xl sm:text-5xl lg:text-[4rem] font-bold leading-[1.02] tracking-[-0.02em] text-[#FFFDF9]">
-                {slide.title}
-              </h1>
-              <div className="vip-heading-bar" aria-hidden="true" />
-
-              <p className="mt-4 text-base leading-relaxed text-[#E9DDD2] max-w-sm">
-                {slide.subtitle}
-              </p>
-
-              <div className="mt-6 flex items-baseline gap-3">
-                <span className="font-mono tabular-nums text-2xl sm:text-3xl font-bold text-[#FFB412]">
-                  {slide.price}
-                </span>
-              </div>
-
-              <div className="mt-7 flex flex-wrap items-center gap-3.5">
-                <button
-                  type="button"
-                  onClick={() => onOrderSpotlight(activeDish)}
-                  className="px-7 py-3.5 bg-[#C6231D] hover:bg-[#DF2B24] text-white text-sm font-bold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-[0_10px_28px_rgba(198,35,29,0.42)]"
-                >
-                  {slide.cta}
-                </button>
-                <button
-                  type="button"
-                  onClick={onExploreMenu}
-                  className="inline-flex items-center gap-1.5 px-5 py-3.5 bg-white/10 hover:bg-white/18 border border-white/25 text-[#FFFDF9] text-sm font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                >
-                  <span>Full Menu</span>
-                  <ArrowDownRight className="w-4 h-4 text-[#FFB412]" />
-                </button>
-              </div>
-            </motion.div>
-          </AnimatePresence>
-        </div>
-
-        {/* Minimal Real-Food Commercial Reel Switcher with Live Progress Bars */}
-        <div className="pointer-events-auto pb-6 flex items-center gap-4 sm:gap-5 max-w-lg">
-          {SEQUENCE.map((key, idx) => {
-            const item = COMMERCIAL_SLIDES[key];
-            const isCurrent = activeDish === key;
-            const currentIdx = SEQUENCE.indexOf(activeDish);
-            return (
-              <button
-                key={key}
-                type="button"
-                onClick={() => selectAct(key)}
-                className="group flex-1 text-left cursor-pointer"
-              >
-                <div className="flex items-center gap-2.5">
-                  <img
-                    src={item.thumb}
-                    alt={item.label}
-                    className={`w-9 h-9 rounded-md object-cover border transition-all shrink-0 ${
-                      isCurrent
-                        ? 'border-[#FFB412] scale-105 opacity-100'
-                        : 'border-white/20 opacity-65 group-hover:opacity-100'
-                    }`}
-                  />
-                  <span
-                    className={`text-xs font-bold tracking-wide transition-colors whitespace-nowrap ${
-                      isCurrent ? 'text-[#FFFDF9]' : 'text-[#C8B9AC] group-hover:text-white'
-                    }`}
-                  >
-                    {item.label}
-                  </span>
-                </div>
-                <span className="mt-2 block h-1 w-full rounded-full bg-white/20 overflow-hidden">
-                  <span
-                    className="block h-full bg-[#FFB412]"
-                    style={{
-                      width: isCurrent
-                        ? `${Math.round(actProgress * 100)}%`
-                        : currentIdx > idx
-                          ? '100%'
-                          : '0%',
-                    }}
-                  />
-                </span>
-              </button>
-            );
-          })}
-        </div>
       </div>
     </section>
   );

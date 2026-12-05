@@ -125,15 +125,15 @@ export function ProductDetailModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4 overflow-y-auto"
+      className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-2.5 sm:p-4 overflow-y-auto"
       onClick={onClose}
     >
       <div
-        className="bg-[#FFFDF9] text-[#1C1513] w-full max-w-5xl max-h-[92vh] rounded-2xl overflow-hidden border border-[#F0DCD6] flex flex-col shadow-2xl"
+        className="bg-[#FFFDF9] text-[#1C1513] w-full max-w-5xl max-h-[94dvh] rounded-2xl overflow-hidden border border-[#F0DCD6] flex flex-col shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top Bar */}
-        <div className="px-6 py-4 bg-white border-b border-[#F0DCD6] flex items-center justify-between">
+        <div className="px-4 sm:px-6 py-3.5 sm:py-4 bg-white border-b border-[#F0DCD6] flex items-center justify-between">
           <div className="flex items-center gap-2 text-xs text-[#6B5B53]">
             <span className="uppercase tracking-[0.12em] font-bold text-[#C6231D]">
               {product.category}
@@ -156,9 +156,9 @@ export function ProductDetailModal({
         </div>
 
         {/* Scrollable Content */}
-        <div className="overflow-y-auto p-6 lg:p-8 space-y-10">
+        <div className="overflow-y-auto p-4 sm:p-6 lg:p-8 space-y-8 sm:space-y-10">
           {/* Split Gallery + Contiguous Purchase Module */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
             {/* Image Column */}
             <div className="lg:col-span-6 space-y-4">
               <div className="aspect-[4/3] w-full rounded-xl overflow-hidden bg-[#181412] border border-[#E8E0D5]">
@@ -180,13 +180,13 @@ export function ProductDetailModal({
                   className="w-full py-3 px-4 bg-[#171311] hover:bg-[#2A231F] text-[#FAF6F0] text-xs font-semibold rounded-lg inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
                 >
                   <Box className="w-4 h-4 text-[#FFB612]" />
-                  <span>Inspect {product.name} in Interactive 3D Stage</span>
+                  <span>View {product.name} Hero Spotlight</span>
                 </button>
               )}
             </div>
 
             {/* Purchase Module */}
-            <div className="lg:col-span-6 space-y-6">
+            <div className="lg:col-span-6 space-y-5 sm:space-y-6">
               <div>
                 <div className="flex items-center gap-2 text-xs text-[#6E6259]">
                   <Star className="w-4 h-4 fill-[#FFB612] text-[#FFB612]" />
@@ -195,10 +195,10 @@ export function ProductDetailModal({
                   </span>
                   <span>({reviews.length || product.review_count} verified reviews)</span>
                 </div>
-                <h2 className="font-display text-3xl font-semibold text-[#171311] mt-2">
+                <h2 className="font-display text-2xl sm:text-3xl font-semibold text-[#171311] mt-2">
                   {product.name}
                 </h2>
-                <p className="mt-3 text-sm text-[#5C5149] leading-relaxed">
+                <p className="mt-2.5 sm:mt-3 text-sm text-[#5C5149] leading-relaxed">
                   {product.description}
                 </p>
               </div>

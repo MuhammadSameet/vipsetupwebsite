@@ -61,25 +61,25 @@ export function ReviewsAndLocation({
       {/* Verified Guest Reviews Section — Warm Cream & Crisp White */}
       <section
         id="reviews"
-        className="bg-[#FFF8EC] text-[#1C1513] py-20 lg:py-24 border-t border-[#F0DCD6]"
+        className="bg-[#FFF8EC] text-[#1C1513] py-14 sm:py-20 lg:py-24 border-t border-[#F0DCD6]"
       >
-        <div className="max-w-7xl mx-auto px-6 lg:px-10">
-          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-10 border-b border-[#EED9C4]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10">
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-8 sm:pb-10 border-b border-[#EED9C4]">
             <div className="max-w-2xl">
               <p className="text-xs font-bold tracking-[0.14em] uppercase text-[#C6231D]">
                 Verified Karachi Diners
               </p>
-              <h2 className="font-display text-3xl sm:text-4xl font-bold tracking-tight mt-2 text-[#1C1513]">
+              <h2 className="font-display text-2xl sm:text-4xl font-bold tracking-tight mt-2 text-[#1C1513]">
                 Loved Across Bahadurabad &amp; Beyond
               </h2>
               <div className="vip-heading-bar" aria-hidden="true" />
-              <p className="mt-4 text-[15px] text-[#5F4F47]">
+              <p className="mt-3 sm:mt-4 text-sm sm:text-[15px] text-[#5F4F47]">
                 Real impressions from Karachi guests on crunch, spice balance, generous toppings,
                 and hot delivery.
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-6 shrink-0">
+            <div className="flex flex-wrap items-center gap-4 sm:gap-6 shrink-0">
               <div className="flex items-center gap-3 bg-white border border-[#F0DCD6] rounded-xl px-4 py-3">
                 <span className="font-display text-3xl font-bold text-[#C6231D] tabular-nums">
                   {avgRating}
@@ -238,15 +238,15 @@ export function ReviewsAndLocation({
       {/* Visit VIP Setup — Iconic VIP Crimson Red & Marigold Gold Section echoing menu.png */}
       <section
         id="location"
-        className="relative bg-[#B51D18] text-white py-20 lg:py-24 overflow-hidden"
+        className="relative bg-[#B51D18] text-white py-14 sm:py-20 lg:py-24 overflow-hidden"
       >
-        <div className="max-w-7xl mx-auto px-6 lg:px-10 grid grid-cols-1 lg:grid-cols-12 gap-10 items-stretch">
-          <div className="lg:col-span-5 flex flex-col justify-between space-y-8">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-stretch">
+          <div className="lg:col-span-5 flex flex-col justify-between space-y-6 sm:space-y-8">
             <div>
               <p className="text-xs font-bold tracking-[0.14em] uppercase text-[#FFB412]">
                 Visit Our Kitchen
               </p>
-              <h2 className="font-display text-3xl sm:text-4xl font-bold mt-2 text-white">
+              <h2 className="font-display text-2xl sm:text-4xl font-bold mt-2 text-white">
                 VIP Setup — Bahadurabad, Karachi
               </h2>
               <p className="mt-4 text-sm text-[#FFEBE6] leading-relaxed">
@@ -297,21 +297,21 @@ export function ReviewsAndLocation({
             </div>
           </div>
 
-          <div className="lg:col-span-7 min-h-[360px] rounded-2xl overflow-hidden border-2 border-[#FFB412]/70 bg-white shadow-xl">
+          <div className="lg:col-span-7 min-h-[280px] sm:min-h-[360px] rounded-2xl overflow-hidden border-2 border-[#FFB412]/70 bg-white shadow-xl">
             <iframe
               title="VIP Setup Bahadurabad Karachi Map"
               src="https://www.google.com/maps?q=VIP+Setup+Bahadurabad+Karachi&output=embed"
               loading="lazy"
               referrerPolicy="no-referrer-when-downgrade"
-              className="w-full h-full min-h-[360px] border-0"
+              className="w-full h-full min-h-[280px] sm:min-h-[360px] border-0"
             />
           </div>
         </div>
       </section>
 
       {/* Clean VIP Crimson Footer */}
-      <footer className="bg-[#8E1410] text-[#FFE2DC] border-t border-white/15 py-9">
-        <div className="max-w-7xl mx-auto px-6 lg:px-10 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
+      <footer className="bg-[#8E1410] text-[#FFE2DC] border-t border-white/15 py-8 sm:py-9">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
           <div className="flex items-center gap-3">
             <span className="font-display text-lg font-bold text-white">
               VIP <span className="text-[#FFB412]">SETUP</span>
@@ -319,7 +319,7 @@ export function ReviewsAndLocation({
             <span aria-hidden="true">·</span>
             <span>Bahadurabad, Karachi</span>
           </div>
-          <div className="flex items-center gap-6 font-medium">
+          <div className="flex flex-wrap items-center justify-center gap-4 sm:gap-6 font-medium">
             <a href="#menu" className="hover:text-[#FFB412] transition-colors">
               Menu
             </a>

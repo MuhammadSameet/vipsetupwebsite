@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { Toaster } from 'react-hot-toast';
 import { AccountModal } from './components/AccountModal';
 import { AdminPanel } from './components/AdminPanel';
 import { CartCheckoutDrawer } from './components/CartCheckoutDrawer';
@@ -9,6 +10,7 @@ import { OrderTrackerModal } from './components/OrderTrackerModal';
 import { ProductDetailModal } from './components/ProductDetailModal';
 import { ReviewsAndLocation } from './components/ReviewsAndLocation';
 import { DEFAULT_HERO_3D_CONFIG } from './data/menuCatalog';
+import { confirmAction, notify, showSuccessAlert } from './lib/alerts';
 import { api, getSocket } from './lib/api';
 import type { CulinaryModelKey } from './three/foodModels';
 import type {
@@ -41,14 +43,6 @@ export default function App() {
   const [activeOrder, setActiveOrder] = useState<Order | null>(null);
   const [accountOpen, setAccountOpen] = useState(false);
   const [adminOpen, setAdminOpen] = useState(false);
-  const [toast, setToast] = useState('');
-
-  const showToast = useCallback((message: string) => {
-    setToast(message);
-    window.setTimeout(() => {
-      setToast((curr) => (curr === message ? '' : curr));
-    }, 3200);
-  }, []);
 
   // Load initial catalog, reviews, and hero 3D configuration
   useEffect(() => {
@@ -134,9 +128,9 @@ export default function App() {
         ];
       });
 
-      showToast(`Added ${product.name} to your bag`);
+      notify.success(`Added ${product.name} to your bag`);
     },
-    [showToast],
+    [],
   );
 
   const handleQuickAdd = useCallback(
@@ -146,17 +140,45 @@ export default function App() {
     [addToCart],
   );
 
-  const handleUpdateQty = useCallback((key: string, delta: number) => {
-    setCart((prev) =>
-      prev
-        .map((it) => (it.key === key ? { ...it, quantity: it.quantity + delta } : it))
-        .filter((it) => it.quantity > 0),
-    );
-  }, []);
+  const handleUpdateQty = useCallback(
+    async (key: string, delta: number) => {
+      const target = cart.find((it) => it.key === key);
+      if (!target) return;
+      if (target.quantity + delta <= 0) {
+        const ok = await confirmAction({
+          title: 'Remove Item?',
+          text: `Remove "${target.name}" from your order bag?`,
+          confirmText: 'Yes, Remove',
+          danger: true,
+        });
+        if (!ok) return;
+        setCart((prev) => prev.filter((it) => it.key !== key));
+        notify.info(`Removed ${target.name} from bag`);
+        return;
+      }
+      setCart((prev) =>
+        prev.map((it) => (it.key === key ? { ...it, quantity: it.quantity + delta } : it)),
+      );
+      notify.success(`Updated ${target.name} quantity to ${target.quantity + delta}`);
+    },
+    [cart],
+  );
 
-  const handleRemoveItem = useCallback((key: string) => {
-    setCart((prev) => prev.filter((it) => it.key !== key));
-  }, []);
+  const handleRemoveItem = useCallback(
+    async (key: string) => {
+      const target = cart.find((it) => it.key === key);
+      const ok = await confirmAction({
+        title: 'Remove Item?',
+        text: `Remove "${target?.name || 'this item'}" from your order bag?`,
+        confirmText: 'Yes, Remove',
+        danger: true,
+      });
+      if (!ok) return;
+      setCart((prev) => prev.filter((it) => it.key !== key));
+      notify.info(`Removed ${target?.name || 'item'} from bag`);
+    },
+    [cart],
+  );
 
   const handleOrderSpotlight = useCallback(
     (modelKey: CulinaryModelKey) => {
@@ -223,7 +245,7 @@ export default function App() {
           authToken={authToken}
           onReviewPosted={(rev) => {
             setReviews((prev) => (prev.some((r) => r.id === rev.id) ? prev : [rev, ...prev]));
-            showToast('Your guest review has been published');
+            notify.success('Thank you! Your guest review has been published.');
           }}
         />
       </main>
@@ -238,6 +260,7 @@ export default function App() {
         onInspectIn3D={handleInspectIn3D}
         onReviewPosted={(rev) => {
           setReviews((prev) => (prev.some((r) => r.id === rev.id) ? prev : [rev, ...prev]));
+          notify.success('Your dish review has been posted!');
         }}
       />
 
@@ -249,12 +272,16 @@ export default function App() {
         onClose={() => setBagOpen(false)}
         onUpdateQty={handleUpdateQty}
         onRemoveItem={handleRemoveItem}
-        onOrderSuccess={(order) => {
+        onOrderSuccess={async (order) => {
           setCart([]);
           setBagOpen(false);
           setActiveOrder(order);
+          notify.success(`Order ${order.order_code} confirmed!`);
+          await showSuccessAlert(
+            `Order ${order.order_code} Confirmed!`,
+            'Your fresh VIP Setup feast has been sent to our Bahadurabad kitchen.',
+          );
           setTrackerOpen(true);
-          showToast(`Order ${order.order_code} confirmed`);
         }}
       />
 
@@ -273,15 +300,25 @@ export default function App() {
         onAuthSuccess={(u, token) => {
           setUser(u);
           setAuthToken(token);
-          showToast(`Signed in as ${u.name}`);
+          notify.success(`Welcome back, ${u.name}!`);
         }}
         onLogout={async () => {
+          const ok = await confirmAction({
+            title: 'Sign Out?',
+            text: 'Are you sure you want to sign out of your VIP Setup account?',
+            confirmText: 'Yes, Sign Out',
+            danger: true,
+          });
+          if (!ok) return;
           await api.logout(authToken).catch(() => {});
           setUser(null);
           setAuthToken(null);
-          showToast('Signed out');
+          notify.info('Signed out successfully');
         }}
-        onProfileUpdated={(u) => setUser(u)}
+        onProfileUpdated={(u) => {
+          setUser(u);
+          notify.success('Delivery profile updated!');
+        }}
         onTrackOrder={(ord) => {
           setActiveOrder(ord);
           setTrackerOpen(true);
@@ -297,15 +334,7 @@ export default function App() {
         onHeroConfigChanged={(cfg) => setHeroConfig(cfg)}
       />
 
-      {/* Quiet Toast Feedback */}
-      {toast && (
-        <div
-          role="status"
-          className="fixed bottom-6 right-6 z-50 bg-[#C6231D] text-white border border-[#FFB412] px-4 py-3 rounded-xl text-xs font-semibold shadow-xl"
-        >
-          {toast}
-        </div>
-      )}
+      <Toaster position="bottom-right" toastOptions={{ duration: 3200 }} />
     </div>
   );
 }

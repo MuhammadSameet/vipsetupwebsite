@@ -44,19 +44,19 @@ export function MenuCatalog({
   }, [products, search, activeCategory, sortBy]);
 
   return (
-    <section id="menu" className="bg-[#FFFDF9] text-[#1C1513] py-20 lg:py-24">
-      <div className="max-w-7xl mx-auto px-6 lg:px-10">
+    <section id="menu" className="bg-[#FFFDF9] text-[#1C1513] py-14 sm:py-20 lg:py-24">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10">
         {/* VIP Setup Editorial Menu Header matching menu.png */}
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-10 border-b border-[#F0DCD6]">
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5 sm:gap-6 pb-8 sm:pb-10 border-b border-[#F0DCD6]">
           <div className="max-w-2xl">
             <p className="text-xs font-bold tracking-[0.14em] uppercase text-[#C6231D]">
               VIP Setup · Official Menu
             </p>
-            <h2 className="font-display text-3xl sm:text-4xl lg:text-[2.75rem] font-bold tracking-tight text-[#1C1513] mt-2">
+            <h2 className="font-display text-2xl sm:text-4xl lg:text-[2.75rem] font-bold tracking-tight text-[#1C1513] mt-2">
               Appetizers, Zingro Burgers &amp; Stone-Fired Pizzas
             </h2>
             <div className="vip-heading-bar" aria-hidden="true" />
-            <p className="mt-4 text-[15px] text-[#5F4F47] leading-relaxed">
+            <p className="mt-3 sm:mt-4 text-sm sm:text-[15px] text-[#5F4F47] leading-relaxed">
               Every item prepared hot to order from our Bahadurabad kitchen with exact PKR pricing,
               customizable Small, Medium, and Large pizzas, and verified guest reviews on each dish.
             </p>
@@ -75,9 +75,9 @@ export function MenuCatalog({
         </div>
 
         {/* Search, Category Filter Bar & Sort */}
-        <div className="mt-8 flex flex-col gap-5">
-          <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
-            <div className="relative flex-1 max-w-md">
+        <div className="mt-6 sm:mt-8 flex flex-col gap-4 sm:gap-5">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 sm:gap-4">
+            <div className="relative flex-1 sm:max-w-md">
               <Search className="w-4 h-4 text-[#8C766D] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
@@ -99,7 +99,7 @@ export function MenuCatalog({
               )}
             </div>
 
-            <div className="flex items-center gap-3">
+            <div className="flex items-center justify-between sm:justify-end gap-3">
               <span className="text-xs text-[#6B5B53] font-mono tabular-nums whitespace-nowrap">
                 {filtered.length} items
               </span>
@@ -118,7 +118,7 @@ export function MenuCatalog({
           </div>
 
           {/* Signature VIP Crimson & Gold Category Selector */}
-          <div className="flex items-center gap-2 overflow-x-auto pb-1">
+          <div className="flex items-center gap-2 overflow-x-auto pb-1 -mx-4 px-4 sm:mx-0 sm:px-0">
             {(['All', ...CATEGORIES] as const).map((cat) => {
               const isActive = activeCategory === cat;
               return (

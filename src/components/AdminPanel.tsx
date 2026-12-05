@@ -13,6 +13,7 @@ import {
   X,
 } from 'lucide-react';
 import { CATEGORIES, formatPKR, ORDER_STAGES, STUDIO_IMAGES } from '../data/menuCatalog';
+import { confirmAction, notify } from '../lib/alerts';
 import { api, getSocket } from '../lib/api';
 import type {
   AdminStats,
@@ -88,8 +89,13 @@ export function AdminPanel({
   const [pSpice, setPSpice] = useState<'Mild' | 'Medium' | 'Spicy' | 'None'>('Medium');
   const [pFeatured, setPFeatured] = useState(false);
 
-  function showNotice(msg: string) {
+  function showNotice(msg: string, isError = false) {
     setToast(msg);
+    if (isError) {
+      notify.error(msg);
+    } else {
+      notify.success(msg);
+    }
     window.setTimeout(() => setToast(''), 3200);
   }
 
@@ -171,9 +177,12 @@ export function AdminPanel({
           : await api.loginAdmin(passcode);
       onAdminAuth(res.token);
       setPasscode('');
+      notify.success('Admin Studio unlocked');
       await loadOverview(res.token);
     } catch (err: any) {
-      setAuthError(err.message || 'Invalid admin passcode.');
+      const msg = err.message || 'Invalid admin passcode.';
+      setAuthError(msg);
+      notify.error(msg);
     }
   }
 
@@ -220,6 +229,16 @@ export function AdminPanel({
   async function handleSaveProduct(e: React.FormEvent) {
     e.preventDefault();
     if (!adminToken) return;
+
+    if (editingId) {
+      const confirmed = await confirmAction({
+        title: 'Update Dish?',
+        text: `Save changes to "${pName}" across the live VIP Setup menu?`,
+        confirmText: 'Yes, Update Dish',
+      });
+      if (!confirmed) return;
+    }
+
     const payload = {
       name: pName,
       category: pCategory,
@@ -244,50 +263,92 @@ export function AdminPanel({
       setProducts(res.products);
       onProductsChanged(res.products);
       setShowProductForm(false);
-      showNotice(editingId ? 'Product updated across live storefront.' : 'New product published.');
+      showNotice(editingId ? `"${pName}" updated live.` : `"${pName}" added to menu.`);
     } catch (err: any) {
-      showNotice(err.message || 'Could not save product.');
+      showNotice(err.message || 'Could not save product.', true);
     }
   }
 
   async function handleQuickStock(prod: Product, nextStock: number) {
     if (!adminToken) return;
-    const res = await api.updateProduct(
-      prod.id,
-      { stock: nextStock, is_available: nextStock > 0 },
-      adminToken,
-    );
-    setProducts(res.products);
-    onProductsChanged(res.products);
-    showNotice(`${prod.name} stock updated to ${nextStock}.`);
+    if (nextStock === 0) {
+      const confirmed = await confirmAction({
+        title: 'Mark Sold Out?',
+        text: `Set stock for "${prod.name}" to 0 and mark it unavailable on the storefront?`,
+        confirmText: 'Yes, Mark Sold Out',
+        danger: true,
+      });
+      if (!confirmed) return;
+    }
+    try {
+      const res = await api.updateProduct(
+        prod.id,
+        { stock: nextStock, is_available: nextStock > 0 },
+        adminToken,
+      );
+      setProducts(res.products);
+      onProductsChanged(res.products);
+      showNotice(`${prod.name} stock updated to ${nextStock}.`);
+    } catch (err: any) {
+      showNotice(err.message || 'Could not update inventory.', true);
+    }
   }
 
   async function handleDeleteProduct(prod: Product) {
     if (!adminToken) return;
-    const res = await api.deleteProduct(prod.id, adminToken);
-    setProducts(res.products);
-    onProductsChanged(res.products);
-    showNotice(`Removed ${prod.name} from menu.`);
+    const confirmed = await confirmAction({
+      title: 'Delete Dish Permanently?',
+      text: `Are you sure you want to delete "${prod.name}" from the VIP Setup menu? This cannot be undone.`,
+      confirmText: 'Yes, Delete Dish',
+      danger: true,
+    });
+    if (!confirmed) return;
+    try {
+      const res = await api.deleteProduct(prod.id, adminToken);
+      setProducts(res.products);
+      onProductsChanged(res.products);
+      showNotice(`Deleted "${prod.name}" from menu.`);
+    } catch (err: any) {
+      showNotice(err.message || 'Could not delete dish.', true);
+    }
   }
 
   async function handleStatusAdvance(orderId: number, status: OrderStatus) {
     if (!adminToken) return;
-    const res = await api.updateOrderStatus(orderId, status, adminToken);
-    setOrders((prev) => prev.map((o) => (o.id === res.order.id ? res.order : o)));
-    showNotice(`Order ${res.order.order_code} moved to ${status.replace(/_/g, ' ')}.`);
+    const label = status.replace(/_/g, ' ');
+    const confirmed = await confirmAction({
+      title: 'Update Order Status?',
+      text: `Move this order to "${label}" and notify the customer live?`,
+      confirmText: 'Yes, Update Status',
+      danger: status === 'cancelled',
+    });
+    if (!confirmed) return;
+    try {
+      const res = await api.updateOrderStatus(orderId, status, adminToken);
+      setOrders((prev) => prev.map((o) => (o.id === res.order.id ? res.order : o)));
+      showNotice(`Order ${res.order.order_code} moved to ${label}.`);
+    } catch (err: any) {
+      showNotice(err.message || 'Could not update order status.', true);
+    }
   }
 
   async function handleSaveHero3D(e: React.FormEvent) {
     e.preventDefault();
     if (!adminToken || !heroForm) return;
+    const confirmed = await confirmAction({
+      title: 'Update Hero Spotlight?',
+      text: 'Sync the updated hero spotlight configuration live to all visitors?',
+      confirmText: 'Yes, Sync Live',
+    });
+    if (!confirmed) return;
     setSavingHero(true);
     try {
       const res = await api.updateHeroConfig(heroForm, adminToken);
       setHeroForm(res.config);
       onHeroConfigChanged(res.config);
-      showNotice('3D Hero Studio synced live to all visitors via Socket.IO.');
+      showNotice('Hero Studio synced live to all visitors.');
     } catch (err: any) {
-      showNotice(err.message || 'Failed to update 3D hero.');
+      showNotice(err.message || 'Failed to update hero settings.', true);
     } finally {
       setSavingHero(false);
     }
@@ -295,9 +356,20 @@ export function AdminPanel({
 
   async function handleDeleteReview(id: number) {
     if (!adminToken) return;
-    await api.deleteReview(id, adminToken);
-    setReviews((prev) => prev.filter((r) => r.id !== id));
-    showNotice('Review removed.');
+    const confirmed = await confirmAction({
+      title: 'Delete Guest Review?',
+      text: 'Remove this review permanently from the storefront?',
+      confirmText: 'Yes, Delete Review',
+      danger: true,
+    });
+    if (!confirmed) return;
+    try {
+      await api.deleteReview(id, adminToken);
+      setReviews((prev) => prev.filter((r) => r.id !== id));
+      showNotice('Guest review deleted.');
+    } catch (err: any) {
+      showNotice(err.message || 'Could not delete review.', true);
+    }
   }
 
   return (
